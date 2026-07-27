@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engineering Support — Ticket Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#332C67;
+    --navy2:#4A3F8F;
+    --bg:#F6F5FA;
+    --card:#FFFFFF;
+    --accent:#EF6461;
+    --accent2:#E4B363;
+    --text:#241E42;
+    --muted:#726C93;
+    --border:#E7E4F3;
+    --high:#EF6461;
+    --medium:#E4B363;
+    --low:#3E9C8F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI',Arial,Helvetica,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+  header{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);
+    color:#fff;
+    padding:32px 40px 34px;
+  }
+  header h1{
+    margin:0 0 4px;
+    font-size:24px;
+    font-weight:700;
+    letter-spacing:.2px;
+  }
+  header p{
+    margin:0;
+    color:#CFC9EC;
+    font-size:13.5px;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:0 24px;}
+  .kpis{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:16px;
+    margin:26px auto 30px;
+    max-width:1280px;
+    padding:0 24px;
+  }
+  .kpi{
+    background:var(--card);
+    border-radius:12px;
+    padding:18px 20px;
+    box-shadow:0 8px 20px rgba(51,44,103,.14);
+    border-top:3px solid var(--accent);
+  }
+  .kpi .num{font-size:26px;font-weight:800;color:var(--navy);}
+  .kpi .lbl{font-size:12px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.4px;}
+  .grid{
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:18px;
+    margin-bottom:18px;
+  }
+  .grid3{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:18px;
+    margin-bottom:18px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:22px 24px 20px;
+    box-shadow:0 2px 10px rgba(51,44,103,.07);
+    border:1px solid var(--border);
+  }
+  .card h2{
+    font-size:15px;
+    margin:0 0 4px;
+    color:var(--navy);
+  }
+  .card .sub{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:16px;
+  }
+  .chart-box{position:relative;}
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+  }
+  thead th{
+    text-align:left;
+    padding:10px 10px;
+    background:var(--navy);
+    color:#fff;
+    font-weight:600;
+    font-size:12px;
+    position:sticky;
+    top:0;
+  }
+  thead th:first-child{border-top-left-radius:8px;}
+  thead th:last-child{border-top-right-radius:8px;}
+  tbody td{
+    padding:8px 10px;
+    border-bottom:1px solid var(--border);
+  }
+  tbody tr:hover{background:#F1EFFA;}
+  .badge{
+    display:inline-block;
+    padding:2px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:700;
+    color:#fff;
+  }
+  .qty{font-weight:700;color:var(--navy);}
+  .table-card{margin-bottom:30px;}
+  .table-scroll{max-height:560px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;}
+  .controls{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+  input[type=text]{
+    flex:1;
+    min-width:220px;
+    padding:9px 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:13px;
+  }
+  select{
+    padding:9px 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font-size:13px;
+    background:#fff;
+  }
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    padding:20px 0 40px;
+  }
+  @media(max-width:900px){
+    .grid, .grid3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Engineering Support — Ticket Analysis Dashboard</h1>
+    <p>27,107 ServiceDesk tickets, auto-classified into Issue, Dependent Service, Root Cause &amp; Resolution — built to identify bot-automation opportunities.</p>
+  </div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="wrap">
+
+  <div class="grid">
+    <div class="card">
+      <h2>Top Issues by Quantum</h2>
+      <div class="sub">How many times each issue type occurred across all tickets</div>
+      <div class="chart-box" style="height:360px;"><canvas id="issueChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Bot Automation Potential</h2>
+      <div class="sub">Share of tickets that are good candidates for automation</div>
+      <div class="chart-box" style="height:360px;"><canvas id="autoChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h2>Dependent Service</h2>
+      <div class="sub">Backend system responsible</div>
+      <div class="chart-box" style="height:280px;"><canvas id="serviceChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Root Cause</h2>
+      <div class="sub">Why the issue happened</div>
+      <div class="chart-box" style="height:280px;"><canvas id="rootChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Resolution Category</h2>
+      <div class="sub">How it was typically fixed</div>
+      <div class="chart-box" style="height:280px;"><canvas id="resChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <h2>Full Issue Breakdown (119 specific issues)</h2>
+    <div class="sub">Issue → Quantum → Dependent Service → Root Cause → Resolution — search or filter below</div>
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search issue, service, cause, resolution...">
+      <select id="autoFilter">
+        <option value="">All Automation Levels</option>
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table id="detailTable">
+        <thead>
+          <tr>
+            <th>Issue Category</th>
+            <th>Specific Issue</th>
+            <th>Quantum</th>
+            <th>Dependent Service</th>
+            <th>Root Cause</th>
+            <th>Resolution</th>
+          </tr>
+        </thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>Generated from Engineering Support Ticket Dump — quantum = number of tickets for that issue. All figures based on 27,107 records.</footer>
+
+<script>
+const DATA = {
+  total_tickets: 27107,
+  total_issue_types: 25,
+  total_detailed_issues: 119,
+  total_services: 18,
+  issue_type: [["Access Request",15971],["Putaway Issue",1485],["Login Issue",1273],["Task/Order Assignment Issue",1247],["Inventory Mismatch",1166],["Configuration Request",823],["RTO Issue",734],["Customer Order Issue",715],["Receiving Issue",501],["Secondary Sale Issue",483],["Recirculation Issue",438],["Returns/RTV Issue",324],["Sorting/Grid Issue",286],["Bags/Consumables Issue",270],["Batch Allocation Issue",251],["Dispatch Issue",226],["Document Generation Issue",177],["SKU Mapping Issue",173],["Reporting Issue",129],["Others",98],["Picking Issue",97],["Manifest Issue",82],["Rider Management Issue",80],["Cafe Support Issue",63],["OTP Issue",15]],
+  dependent_service: [["IAM",15033],["WMS Inbound",2561],["Fulfillment Orchestrator",1911],["WMS Outbound",1674],["Inventory Service",1562],["Packman",1523],["Prism",581],["Secondary Sale",483],["Store Config Service",419],["Cafe Support System",401],["Thor",385],["Manifest Service",259],["Unknown",98],["KDS",92],["Pharma Portal",56],["HRMS",45],["Seller Service",22],["Gate Pass System",2]],
+  root_cause: [["Access Missing",15965],["Data Sync Failure",5432],["Service Failure",2837],["Configuration Missing",1371],["Invalid Mapping",1361],["Unknown",98],["User Error",43]],
+  resolution_category: [["Role Grant",15963],["Retry Process",4291],["Data Fix",3122],["Config Change",2511],["Manual Intervention",1175],["Service Restart",45]],
+  automation_potential: [["High",19404],["Medium",7546],["Low",157]],
+  priority: [["P3",15558],["Not Assigned",3808],["P1",2941],["P0",1810],["P4",1790],["P2",1195],["Low",3],["Normal",1],["High",1]],
+  detail_table: [["Access Request","Employee/HRMS Access","IAM","Access Missing","Role Grant",14344],["Putaway Issue","Putaway (General)","WMS Inbound","Data Sync Failure","Retry Process",1392],["Login Issue","Packer App Login","Packman","Service Failure","Retry Process",924],["Inventory Mismatch","Expiry Removal","Inventory Service","Data Sync Failure","Data Fix",780],["RTO Issue","RTO (General)","WMS Outbound","Data Sync Failure","Data Fix",734],["Access Request","Prism Access","Prism","Access Missing","Role Grant",581],["Task/Order Assignment Issue","Packer Assignment","Fulfillment Orchestrator","Invalid Mapping","Config Change",552],["Secondary Sale Issue","Secondary Sales","Secondary Sale","Service Failure","Data Fix",483],["Task/Order Assignment Issue","Task Assignment","Fulfillment Orchestrator","Invalid Mapping","Config Change",455],["Recirculation Issue","Recirculation (WMS Inbound)","WMS Inbound","Data Sync Failure","Retry Process",438],["Inventory Mismatch","Cycle Count","Inventory Service","Data Sync Failure","Data Fix",341],["Configuration Request","Cafe Serialised Bags Config","Cafe Support System","Configuration Missing","Config Change",332],["Login Issue","Packer ID Logout","Packman","Service Failure","Manual Intervention",314],["Receiving Issue","Receiving - LPN","WMS Inbound","Data Sync Failure","Retry Process",274],["Access Request","WMS/Thor Access","Thor","Access Missing","Role Grant",256],["Returns/RTV Issue","Returns & Replacements","WMS Outbound","Data Sync Failure","Data Fix",243],["Customer Order Issue","Customer Order (General)","Fulfillment Orchestrator","Data Sync Failure","Manual Intervention",241],["Customer Order Issue","Order Status","Fulfillment Orchestrator","Data Sync Failure","Manual Intervention",229],["Access Request","MH User/Access Creation","IAM","Access Missing","Role Grant",200],["Configuration Request","Store Configuration","Store Config Service","Configuration Missing","Config Change",193],["Dispatch Issue","Vehicle Dock-in/Dock-out","WMS Outbound","Service Failure","Retry Process",174],["Access Request","Planning Portal Access","IAM","Access Missing","Role Grant",148],["Sorting/Grid Issue","Grid Putting","WMS Outbound","Service Failure","Retry Process",144],["Batch Allocation Issue","Pallet ID Creation","WMS Inbound","Configuration Missing","Config Change",137],["Bags/Consumables Issue","Reusable Bag Issue","Packman","Configuration Missing","Config Change",131],["Document Generation Issue","Document Generation","Manifest Service","Service Failure","Retry Process",128],["Receiving Issue","Receiving - ASN","WMS Inbound","Data Sync Failure","Retry Process",117],["Access Request","Packer App Access","IAM","Access Missing","Role Grant",109],["SKU Mapping Issue","Planogram SKU Unblock","Inventory Service","Invalid Mapping","Data Fix",108],["Configuration Request","Store QR Generation","Store Config Service","Configuration Missing","Config Change",104],["Others","Others (Uncategorized)","Unknown","Unknown","Manual Intervention",98],["Access Request","Internal User Marking","IAM","Access Missing","Role Grant",98],["Picking Issue","Picking (General)","WMS Outbound","Service Failure","Retry Process",93],["Access Request","Vendor Access","IAM","Access Missing","Role Grant",87],["Reporting Issue","Thor Report Download","Thor","Service Failure","Retry Process",83],["Sorting/Grid Issue","Sorting (General)","WMS Outbound","Service Failure","Retry Process",82],["Manifest Issue","Manifest Issue","Manifest Service","Data Sync Failure","Data Fix",82],["Bags/Consumables Issue","Reusable Bag Enable","Packman","Configuration Missing","Config Change",68],["Customer Order Issue","Order Web Portal","Fulfillment Orchestrator","Service Failure","Manual Intervention",66],["Task/Order Assignment Issue","Rider Assignment","Fulfillment Orchestrator","Invalid Mapping","Config Change",61],["Configuration Request","Split Store Configuration","Store Config Service","Configuration Missing","Config Change",58],["Task/Order Assignment Issue","SBC (Bin/SKU Task) Issue","Inventory Service","Data Sync Failure","Data Fix",55],["Receiving Issue","Receiving - GRN","WMS Inbound","Data Sync Failure","Retry Process",55],["Access Request","Pharma Portal Access","Pharma Portal","Access Missing","Role Grant",54],["Customer Order Issue","Order Panel","Fulfillment Orchestrator","Service Failure","Manual Intervention",53],["Configuration Request","24/7 Config Update","Store Config Service","Configuration Missing","Config Change",53],["Bags/Consumables Issue","Paper Bags Issue","Packman","Configuration Missing","Config Change",53],["Putaway Issue","Putaway Cancellation - Recirculation","WMS Inbound","Data Sync Failure","Retry Process",53],["Dispatch Issue","Dispatch (General)","WMS Outbound","Service Failure","Retry Process",52],["Sorting/Grid Issue","Deep-to-Forward","WMS Outbound","Service Failure","Retry Process",47],["Rider Management Issue","Rider Onboarding","Fulfillment Orchestrator","Configuration Missing","Manual Intervention",46],["SKU Mapping Issue","Serialised SKU Mapping","Inventory Service","Invalid Mapping","Data Fix",46],["Task/Order Assignment Issue","Order Assigned to DH Packer","Fulfillment Orchestrator","Invalid Mapping","Config Change",45],["Access Request","HRMS Role Access","HRMS","Access Missing","Role Grant",45],["Document Generation Issue","HSN Creation","Manifest Service","Configuration Missing","Config Change",43],["Batch Allocation Issue","STO Store-to-Store","Inventory Service","Data Sync Failure","Retry Process",42],["Cafe Support Issue","Cafe Order Issue","Cafe Support System","Service Failure","Manual Intervention",42],["Returns/RTV Issue","External RTV","WMS Outbound","Data Sync Failure","Data Fix",41],["Batch Allocation Issue","Allocation Failure","Inventory Service","Data Sync Failure","Retry Process",40],["Reporting Issue","Report Download Failure","Thor","Service Failure","Retry Process",40],["Login Issue","KDS Login","KDS","Service Failure","Retry Process",35],["Rider Management Issue","Rider COD","Fulfillment Orchestrator","Data Sync Failure","Manual Intervention",34],["Customer Order Issue","Order Cancellation (TO/STO)","Fulfillment Orchestrator","User Error","Manual Intervention",33],["Batch Allocation Issue","Batch Upload","Inventory Service","Data Sync Failure","Data Fix",32],["Inventory Mismatch","Inventory Hygiene","Inventory Service","Data Sync Failure","Data Fix",31],["Access Request","QA Portal Access","IAM","Access Missing","Role Grant",28],["Task/Order Assignment Issue","Packer Section Mapping","Fulfillment Orchestrator","Invalid Mapping","Config Change",27],["Customer Order Issue","Product OOS - CX App","Inventory Service","Data Sync Failure","Data Fix",27],["Returns/RTV Issue","RTV/STO/SS Creation","WMS Outbound","Configuration Missing","Config Change",24],["Receiving Issue","QC/LPN Tech Issue","WMS Inbound","Service Failure","Service Restart",24],["Configuration Request","KDS Disable","KDS","Configuration Missing","Config Change",23],["Configuration Request","Seller Service License","Seller Service","Configuration Missing","Config Change",22],["Receiving Issue","Receiving (General)","WMS Inbound","Data Sync Failure","Retry Process",20],["Customer Order Issue","Order Not Landing in KDS","KDS","Data Sync Failure","Data Fix",20],["Bags/Consumables Issue","Reusable Bag CC Issue","Packman","Configuration Missing","Config Change",18],["Cafe Support Issue","Cafe Process Enable","Cafe Support System","Configuration Missing","Config Change",18],["Task/Order Assignment Issue","Picklist Assignment","Fulfillment Orchestrator","Invalid Mapping","Config Change",17],["Putaway Issue","Putaway Cancellation - STO","WMS Inbound","Data Sync Failure","Retry Process",17],["Task/Order Assignment Issue","Order Assigned to DH Rider","Fulfillment Orchestrator","Invalid Mapping","Config Change",16],["Returns/RTV Issue","DH Returns","WMS Outbound","Data Sync Failure","Data Fix",16],["Customer Order Issue","Product Not Visible - App","Inventory Service","Data Sync Failure","Data Fix",15],["Task/Order Assignment Issue","Packer Order Assignment","Fulfillment Orchestrator","Invalid Mapping","Config Change",15],["SKU Mapping Issue","SKU Requests","Inventory Service","Invalid Mapping","Data Fix",15],["Putaway Issue","Bags Putaway","WMS Inbound","Data Sync Failure","Retry Process",14],["Configuration Request","KDS Enable","KDS","Configuration Missing","Config Change",14],["Access Request","Packer ID Deactivation","IAM","Access Missing","Role Grant",13],["Sorting/Grid Issue","Sorting Tech Issue","WMS Outbound","Service Failure","Service Restart",13],["Customer Order Issue","Product OOS","Inventory Service","Data Sync Failure","Data Fix",12],["Inventory Mismatch","Scrap","Inventory Service","Data Sync Failure","Data Fix",11],["Customer Order Issue","Customer Onboarding","Fulfillment Orchestrator","User Error","Manual Intervention",10],["OTP Issue","System OTP","Packman","Service Failure","Retry Process",10],["Configuration Request","Combined Picklist Config","WMS Outbound","Configuration Missing","Config Change",7],["Reporting Issue","Report Download Slowness","Thor","Service Failure","Retry Process",6],["Access Request","MH Code Creation","IAM","Configuration Missing","Config Change",6],["Document Generation Issue","Liquidation/Scrap Invoice","Manifest Service","Service Failure","Retry Process",6],["Customer Order Issue","Order After Banner","Fulfillment Orchestrator","Data Sync Failure","Data Fix",5],["Configuration Request","Soft Serialised Bags Config","Cafe Support System","Configuration Missing","Config Change",5],["OTP Issue","Packer OTP","Packman","Service Failure","Retry Process",5],["Receiving Issue","Receiving - LPN Not Found","WMS Inbound","Data Sync Failure","Data Fix",5],["Putaway Issue","Putaway Tech Issue","WMS Inbound","Service Failure","Service Restart",5],["Configuration Request","MH Config Request","Store Config Service","Configuration Missing","Config Change",5],["Customer Order Issue","Order Cancellation (General)","Fulfillment Orchestrator","Service Failure","Manual Intervention",4],["Putaway Issue","Return Receiving/Putaway","WMS Inbound","Data Sync Failure","Data Fix",4],["SKU Mapping Issue","Parent-Child SKU Mapping","Inventory Service","Invalid Mapping","Data Fix",3],["Receiving Issue","ASN Issue","WMS Inbound","Data Sync Failure","Data Fix",3],["Inventory Mismatch","Inventory Hygiene - Bin Movement","Inventory Service","Data Sync Failure","Data Fix",3],["Picking Issue","Picking Tech Issue","WMS Outbound","Service Failure","Service Restart",3],["Cafe Support Issue","Cafe Order After Banner","Cafe Support System","Data Sync Failure","Data Fix",3],["Configuration Request","Store Lat-Long Update","Store Config Service","Configuration Missing","Config Change",3],["Configuration Request","Store Go-Live","Store Config Service","Configuration Missing","Config Change",2],["Access Request","Gate Pass Access","Gate Pass System","Access Missing","Manual Intervention",2],["Task/Order Assignment Issue","Pharma To-Do Checklist","Pharma Portal","Configuration Missing","Manual Intervention",2],["Task/Order Assignment Issue","NEO D2N/F2N Task","Fulfillment Orchestrator","Configuration Missing","Config Change",2],["Receiving Issue","Receiving - ASN Not Created","WMS Inbound","Data Sync Failure","Data Fix",2],["Configuration Request","Hard Serialised Bags Config","Cafe Support System","Configuration Missing","Config Change",1],["Configuration Request","Store Testing Enable","Store Config Service","Configuration Missing","Config Change",1],["Picking Issue","QC Flow","WMS Outbound","Service Failure","Manual Intervention",1],["Receiving Issue","LPN Issue in Picking","WMS Inbound","Data Sync Failure","Data Fix",1],["SKU Mapping Issue","SKU/RTV Vendor Mapping","Inventory Service","Invalid Mapping","Data Fix",1]]
+};
+
+const AUTO_LOOKUP = {};
+DATA.detail_table.forEach(r=>{});
+// map Detailed_Issue -> automation level using resolution/root heuristics not needed; derive per issue_type from source data instead
+// Build a quick lookup Issue Category -> automation by matching totals proportionally isn't exact; instead compute per-row automation via known mapping table below.
+const ROW_AUTO = {
+"Employee/HRMS Access":"High","Putaway (General)":"Medium","Packer App Login":"High","Expiry Removal":"Medium","RTO (General)":"Medium","Prism Access":"High","Packer Assignment":"High","Secondary Sales":"Medium","Task Assignment":"High","Recirculation (WMS Inbound)":"Medium","Cycle Count":"Medium","Cafe Serialised Bags Config":"High","Packer ID Logout":"High","Receiving - LPN":"Medium","WMS/Thor Access":"High","Returns & Replacements":"Medium","Customer Order (General)":"Medium","Order Status":"Medium","MH User/Access Creation":"High","Store Configuration":"High","Vehicle Dock-in/Dock-out":"Medium","Planning Portal Access":"High","Grid Putting":"Medium","Pallet ID Creation":"Medium","Reusable Bag Issue":"Medium","Document Generation":"High","Receiving - ASN":"Medium","Packer App Access":"High","Planogram SKU Unblock":"Medium","Store QR Generation":"High","Others (Uncategorized)":"Low","Internal User Marking":"High","Picking (General)":"Medium","Vendor Access":"High","Thor Report Download":"High","Sorting (General)":"Medium","Manifest Issue":"Medium","Reusable Bag Enable":"Medium","Order Web Portal":"Medium","Rider Assignment":"High","Split Store Configuration":"High","SBC (Bin/SKU Task) Issue":"Medium","Receiving - GRN":"Medium","Pharma Portal Access":"High","Order Panel":"Medium","24/7 Config Update":"High","Paper Bags Issue":"Medium","Putaway Cancellation - Recirculation":"Medium","Dispatch (General)":"Medium","Deep-to-Forward":"Medium","Rider Onboarding":"Medium","Serialised SKU Mapping":"Medium","Order Assigned to DH Packer":"High","HRMS Role Access":"High","HSN Creation":"Medium","STO Store-to-Store":"Medium","Cafe Order Issue":"Medium","External RTV":"Medium","Allocation Failure":"Medium","Report Download Failure":"High","KDS Login":"High","Rider COD":"Medium","Order Cancellation (TO/STO)":"Medium","Batch Upload":"Medium","Inventory Hygiene":"Medium","QA Portal Access":"High","Packer Section Mapping":"Medium","Product OOS - CX App":"Medium","RTV/STO/SS Creation":"Medium","QC/LPN Tech Issue":"Low","KDS Disable":"High","Seller Service License":"Medium","Receiving (General)":"Medium","Order Not Landing in KDS":"Medium","Reusable Bag CC Issue":"Medium","Cafe Process Enable":"Medium","Picklist Assignment":"Medium","Putaway Cancellation - STO":"Medium","Order Assigned to DH Rider":"Medium","DH Returns":"Medium","Product Not Visible - App":"Medium","Packer Order Assignment":"Medium","SKU Requests":"Medium","Bags Putaway":"Medium","KDS Enable":"High","Packer ID Deactivation":"High","Sorting Tech Issue":"Low","Product OOS":"Medium","Scrap":"Medium","Customer Onboarding":"Low","System OTP":"High","Combined Picklist Config":"Medium","Report Download Slowness":"High","MH Code Creation":"Medium","Liquidation/Scrap Invoice":"Medium","Order After Banner":"Medium","Soft Serialised Bags Config":"High","Packer OTP":"High","Receiving - LPN Not Found":"Medium","Putaway Tech Issue":"Low","MH Config Request":"Medium","Order Cancellation (General)":"Medium","Return Receiving/Putaway":"Medium","Parent-Child SKU Mapping":"Medium","ASN Issue":"Medium","Inventory Hygiene - Bin Movement":"Medium","Picking Tech Issue":"Low","Cafe Order After Banner":"Medium","Store Lat-Long Update":"Medium","Store Go-Live":"Medium","Gate Pass Access":"Medium","Pharma To-Do Checklist":"Low","NEO D2N/F2N Task":"Medium","Receiving - ASN Not Created":"Medium","Hard Serialised Bags Config":"High","Store Testing Enable":"Medium","QC Flow":"Low","LPN Issue in Picking":"Low","SKU/RTV Vendor Mapping":"Medium"
+};
+
+const NAVY = "#332C67", ACCENT="#EF6461", ACCENT2="#E4B363", RED="#3E9C8F";
+const PALETTE = ["#EF6461","#332C67","#E4B363","#6C7BD1","#3E9C8F","#B4739E","#8E6C97","#D18F4E","#5B7FBD","#C97B6E","#4A9C8F","#A88B4E","#7A6E9C","#5E8CA8","#9C6B7C","#6E9C7A","#8A7ABF","#B58C5A"];
+
+function fmt(n){return n.toLocaleString('en-IN');}
+
+// KPIs
+const kpiHtml = `
+  <div class="kpi"><div class="num">${fmt(DATA.total_tickets)}</div><div class="lbl">Total Tickets</div></div>
+  <div class="kpi"><div class="num">${DATA.total_issue_types}</div><div class="lbl">Issue Categories</div></div>
+  <div class="kpi"><div class="num">${DATA.total_detailed_issues}</div><div class="lbl">Specific Issues</div></div>
+  <div class="kpi"><div class="num">${DATA.total_services}</div><div class="lbl">Dependent Services</div></div>
+  <div class="kpi"><div class="num">${Math.round(DATA.automation_potential[0][1]/DATA.total_tickets*100)}%</div><div class="lbl">High Automation Potential</div></div>
+`;
+document.getElementById('kpis').innerHTML = kpiHtml;
+
+// Issue chart (horizontal bar, top 12)
+new Chart(document.getElementById('issueChart'), {
+  type: 'bar',
+  data: {
+    labels: DATA.issue_type.slice(0,12).map(d=>d[0]),
+    datasets: [{
+      label:'Quantum',
+      data: DATA.issue_type.slice(0,12).map(d=>d[1]),
+      backgroundColor: ACCENT,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis:'y',
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmt(c.raw)+' tickets'}}},
+    scales:{x:{grid:{color:'#EEF1F5'}}, y:{grid:{display:false}}}
+  }
+});
+
+// Automation potential donut
+new Chart(document.getElementById('autoChart'), {
+  type:'doughnut',
+  data:{
+    labels: DATA.automation_potential.map(d=>d[0]),
+    datasets:[{
+      data: DATA.automation_potential.map(d=>d[1]),
+      backgroundColor:[ACCENT, ACCENT2, RED],
+      borderWidth:2, borderColor:'#fff'
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.label+': '+fmt(c.raw)+' ('+(c.raw/DATA.total_tickets*100).toFixed(1)+'%)'}}}
+  }
+});
+
+function smallBar(id, arr, topN){
+  const slice = arr.slice(0, topN);
+  new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{
+      labels: slice.map(d=>d[0]),
+      datasets:[{data: slice.map(d=>d[1]), backgroundColor: PALETTE, borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmt(c.raw)+' tickets'}}},
+      scales:{x:{grid:{color:'#EEF1F5'}}, y:{grid:{display:false}, ticks:{font:{size:11}}}}
+    }
+  });
+}
+smallBar('serviceChart', DATA.dependent_service, 8);
+smallBar('rootChart', DATA.root_cause, 7);
+smallBar('resChart', DATA.resolution_category, 6);
+
+// Detail table
+const tbody = document.getElementById('detailBody');
+const autoColors = {High:ACCENT, Medium:ACCENT2, Low:RED};
+
+function renderTable(filterText, autoLevel){
+  tbody.innerHTML = '';
+  const ft = (filterText||'').toLowerCase();
+  DATA.detail_table.forEach(row=>{
+    const [issueType, detail, service, cause, res, qty] = row;
+    const auto = ROW_AUTO[detail] || 'Medium';
+    if(autoLevel && auto !== autoLevel) return;
+    const hay = (issueType+' '+detail+' '+service+' '+cause+' '+res).toLowerCase();
+    if(ft && !hay.includes(ft)) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${issueType}</td>
+      <td><strong>${detail}</strong></td>
+      <td class="qty">${fmt(qty)}</td>
+      <td>${service}</td>
+      <td>${cause}</td>
+      <td>${res} <span class="badge" style="background:${autoColors[auto]}">${auto}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+renderTable('', '');
+
+document.getElementById('search').addEventListener('input', e=>{
+  renderTable(e.target.value, document.getElementById('autoFilter').value);
+});
+const autoSel = document.getElementById('autoFilter');
+['High','Medium','Low'].forEach(v=>{
+  const o = document.createElement('option'); o.value=v; o.textContent=v+' Automation'; autoSel.appendChild(o);
+});
+autoSel.addEventListener('change', e=>{
+  renderTable(document.getElementById('search').value, e.target.value);
+});
+</script>
+</body>
+</html>
